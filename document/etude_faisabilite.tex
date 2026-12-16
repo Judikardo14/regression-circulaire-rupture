@@ -42,7 +42,7 @@ Bénin aboutit à deux résultats contrastés : sur le littoral de Cotonou, l'ha
 juillet--août, avec une rupture continue retenue $24$ années sur $45$ en fenêtre
 janvier--avril, un $\hat\tau$ moyen au jour $51$, et un modèle à deux régimes retenu
 chaque année sur le cycle annuel complet. La faisabilité méthodologique, numérique et
-applicative est ainsi démontrée ; le projet de recherche développe les démonstrations asymptotiques
+applicative est ainsi établie numériquement et empiriquement ; le projet de recherche développe les démonstrations asymptotiques
 et le package R, équivalent circulaire de \texttt{segmented}.
 
 \noindent\textbf{Mots-clés :} données circulaires ; loi de von Mises ; régression circulaire ;
@@ -185,8 +185,10 @@ bootstrap et formulent des recommandations pratiques pour le choix de la méthod
 l'effet est faible, la vitesse se dégrade. Kim et Pollard \cite{KimPollard1990} fondent la
 théorie générale des asymptotiques en racine cubique ($n^{1/3}$). Hidalgo, Lee et Seo
 \cite{Hidalgo2019} montrent que, lorsque la nature du seuil (saut ou rupture continue)
-n'est pas imposée, la normalité asymptotique est détruite et la vitesse de $\hat\tau$
-tombe à $n^{1/3}$, avec des intervalles par inversion de test bootstrap. Chen
+n'est pas imposée et que le vrai modèle est continu, la normalité asymptotique est
+détruite et la vitesse de $\hat\tau$ tombe à $n^{1/3}$ (loi argmax gaussienne), avec
+des intervalles par inversion de test bootstrap ; sous un vrai saut, l'estimateur
+reste super-consistant. Chen
 \cite{Chen2021} précise le tableau en termes de super-efficacité : dans son cadre de
 régression linéaire segmentée à un point de rupture, la vitesse minimax globale en erreur
 absolue moyenne est $O(n^{-1/3})$, alors qu'un estimateur super-efficace peut atteindre
@@ -213,7 +215,7 @@ Saut, effet fixe & $O_p(n^{-1})$ & Poisson composée & \cite{Chan1993,Hansen2000
 Rupture continue imposée, & $O_p(n^{-1/2})$ & normale jointe &
 \cite{Feder1975,ChanTsay1998}\\
 $\beta_2\neq0$ fixe & & & \cite{Hansen2017,Fong2017}\\
-Type inconnu ou effet faible & $O_p(n^{-1/3})$ & argmax gaussien &
+Type inconnu (vrai modèle continu) ou effet faible & $O_p(n^{-1/3})$ & argmax gaussien &
 \cite{KimPollard1990,Hidalgo2019,Chen2021}\\
 Sous $H_0:\beta_2=0$ & $\tau$ non identifiable & supremum d'un processus &
 \cite{Davies1977,Andrews1993}\\
@@ -237,11 +239,12 @@ exponentiels sont optimaux en puissance moyenne pondérée, le supremum n'étant
 contre aucune alternative précise. Hansen \cite{Hansen1996} justifie la calibration par
 bootstrap sous l'hypothèse nulle ajustée lorsque le paramètre de nuisance n'est pas
 identifié sous $H_0$. Lee, Seo et Shin \cite{LeeSeoShin2011} traitent le test supremum du
-rapport de vraisemblance lorsque l'approximation quadratique du critère est intractable,
-ce qui est précisément le cas du critère de von Mises profilé. Dans le cadre segmenté,
-Muggeo \cite{Muggeo2016} propose un test de type score pour l'existence du point de
-rupture, qui ne requiert que le modèle nul, et \cite{Muggeo2017} des intervalles pour
-$\tau$ par score lissé (\emph{induced smoothing}). Hansen \cite{Hansen2017} propose un
+rapport de vraisemblance lorsque l'approximation quadratique usuelle du critère est
+intractable, situation qui peut se présenter dans les modèles à seuil non lisses.
+Dans le cadre segmenté, Muggeo \cite{Muggeo2016} propose un test de type score pour
+l'existence du point de rupture, qui ne requiert pas l'estimation du paramètre de
+nuisance, et \cite{Muggeo2017} des intervalles pour $\tau$ fondés sur les statistiques
+score et gradient lissées (\emph{induced smoothing}). Hansen \cite{Hansen2017} propose un
 test de présence du seuil pour la régression à rupture continue, fondé sur une statistique
 de type $F$ et un bootstrap multiplicateur.
 
@@ -338,10 +341,13 @@ périodicité (les écarts se mesurent modulo $2\pi$ et la fonction de régressi
 un angle, d'où le lien et sa saturation, section~2.1) ; la vraisemblance de von Mises, non
 quadratique, dont le score en $\mu$ est $\kappa\sin(y-\mu)$ ; et le régime de faible
 concentration $\kappa\to0$, où la direction moyenne devient mal définie. Ce dernier
-régime peut être quantifié (section~2.2) et se rattache à la théorie des signaux
-directionnels faibles de Paindaveine et Verdebout \cite{PaindaveineVerdebout2017}, qui
-étudient les tests près des singularités du modèle directionnel ; elle éclaire directement le régime de faible
-concentration du modèle de régression.
+régime peut être quantifié (section~2.2) et se rattache, par analogie, à la théorie
+des signaux directionnels faibles de Paindaveine et Verdebout
+\cite{PaindaveineVerdebout2017}, qui étudient, hors régression et pour des lois à
+symétrie rotationnelle, les tests sur le mode lorsque la force du signal tend vers
+zéro ; elle suggère que l'inférence se dégrade de façon non standard quand la
+concentration s'annule, sans traiter le régime $\kappa\to0$ du modèle de régression
+lui-même.
 
 \subsubsection{Tableau comparatif}
 Le tableau~2 confronte les travaux circulaires aux éléments requis par le projet.
@@ -349,8 +355,9 @@ Le tiret indique que l'élément ne fait pas partie du cadre de l'article.
 
 \begin{table}[htbp]
 \centering
-\small
-\begin{tabular}{@{}p{6.2cm}cccc@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{5.4cm}p{1.9cm}p{2.2cm}p{1.9cm}p{2.0cm}@{}}
 \toprule
 Travail & Covariable & Rupture & Théorie de & Test de\\
  & (régression) & inconnue & l'estimateur & rupture\\
@@ -363,7 +370,7 @@ Biswas, Banerjee (2026) \cite{BiswasBanerjee2026} & non & oui & oui & oui\\
 Loizidou et al.\ (2026) \cite{Loizidou2026} & non & oui (multiples) & non & oui (permutation)\\
 Rueda et al.\ (2016) \cite{Rueda2016} & oui (circulaire) & non (connue) & non & non\\
 Nadarajah, Bell (2026) \cite{NadarajahBell2026} & non & coupure de densité & partielle & non\\
-Ameijeiras-Alonso et al.\ (2022) \cite{Ameijeiras2022} & non & direction modale & oui & non\\
+Ameijeiras-Alonso et al.\ (2022) \cite{Ameijeiras2022} & non & direction modale & --- & non\\
 Régressions récentes \cite{Gottard2026,Ye2026,SkhosanaNakhaeiRad2026} & oui & non & --- & ---\\
 \midrule
 \textbf{Projet} & \textbf{oui (linéaire)} & \textbf{oui} & \textbf{oui} & \textbf{oui}\\
@@ -436,10 +443,12 @@ saisonnière observée à Parakou.
 Quatre cas limites structurent la théorie. (i) Si $\beta_2=0$, $\tau$ disparaît du
 modèle : c'est le problème de Davies pour le test d'existence. (ii) Si $\kappa=0$, la loi
 est uniforme et $\mu(t)$ tout entier disparaît. (iii) Si $\tau\ge1$, le terme de rupture
-est identiquement nul ; si $\tau\le0$, il se confond avec un terme linéaire et seul
-$\beta_1+\beta_2$ est identifiable ; $\tau$ est donc intérieur et son domaine de
-recherche est élagué, conformément à la théorie des tests supremum
-\cite{Andrews1993}. (iv) $\mu_0$ est défini modulo $2\pi$, et $\mu(0)=\mu_0$ fixe
+est identiquement nul sur $[0,1]$ et $\beta_2$ disparaît avec $\tau$ ; si
+$\tau\le0$, $\eta(t)=(\beta_1+\beta_2)t-\beta_2\tau$ sur tout l'intervalle : la
+pente totale $\beta_1+\beta_2$ et le terme constant $-\beta_2\tau$ sont
+identifiables, mais $\beta_1$, $\beta_2$ et $\tau$ ne le sont pas séparément.
+$\tau$ est donc intérieur et son domaine de recherche est élagué, conformément à la
+théorie des tests supremum \cite{Andrews1993}. (iv) $\mu_0$ est défini modulo $2\pi$, et $\mu(0)=\mu_0$ fixe
 l'interprétation du centrage de $t$.
 
 \subsection{Information de Fisher et régimes faibles}
@@ -500,7 +509,7 @@ entre modèle avec et sans rupture, calibré par bootstrap paramétrique sous le
 ajusté, avec la p-valeur $p=\bigl(1+\#\{T_b\ge T_{\mathrm{obs}}\}\bigr)/(B+1)$.
 Chaque configuration de l'estimateur compte $1000$ réplications, soit une erreur de
 Monte-Carlo d'environ $0{,}7$ point sur une couverture ; les graines et les résultats
-bruts sont archivés et chaque chiffre est reproductible.
+bruts, les graines et les scripts d'estimation sont archivés avec le document.
 
 \subsection{L'estimateur du point de rupture}
 Le tableau~3 donne les résultats pour $\mu_0=0{,}8$, $\beta_1=0$, $\tau=0{,}5$.
@@ -568,9 +577,13 @@ Sous mauvaise spécification --- saut de direction
 $\mu(t)=0{,}8+\pi\mathbf{1}(t>0{,}5)$, $\kappa=5$, ajusté par le modèle à rupture
 continue, $500$ réplications --- $\hat\tau$ tombe exactement sur $0{,}5$ dans
 $59{,}4\,\%$ des cas à $n=100$ et $98{,}6\,\%$ à $n=400$, avec des RMSE de $0{,}0119$ et
-$0{,}0012$. Le modèle continu localise donc le saut avec une précision d'ordre $n^{-1}$,
-conforme au premier régime du tableau~1 ; l'erreur absolue médiane, nulle, reflète la
-concentration des estimations sur le point de grille $0{,}5$.
+$0{,}0012$. Le modèle continu localise donc le saut très précisément, mais la division
+du RMSE par dix lorsque $n$ est multiplié par quatre ne se lit pas comme la signature
+propre de la vitesse $n^{-1}$ du premier régime du tableau~1 : elle est dominée par
+l'artefact de grille, la masse des estimations tombant exactement sur le point de
+grille $0{,}5$, qui est aussi la vraie valeur. L'erreur absolue médiane, nulle, reflète
+cette concentration ; une grille décalée ou raffinée donnerait une mesure de précision
+moins flatteuse et plus informative.
 
 \subsection{Le test d'existence}
 Le test supremum du rapport de vraisemblance, calibré par bootstrap paramétrique, est
@@ -610,8 +623,9 @@ L'application est la bascule saisonnière de la direction du vent au Bénin : ha
 de nord-est en saison sèche, flux humide de sud-ouest en saison des pluies. Les dates de
 référence de la mousson ouest-africaine relèvent d'autres quantités : pré-onset régional
 moyen le 14~mai et saut de mousson le 24~juin \cite{SultanJanicot2003}, début de saison
-des pluies le 29~avril à Parakou et, sur le littoral, grande et petite saisons des
-pluies à Cotonou \cite{Djossou2017}.
+des pluies le 29~avril à Parakou et, sur le littoral, grande saison (début le 7~avril)
+et petite saison (début le 11~septembre) des pluies à Cotonou, selon le critère de
+Djossou et al.\ \cite{Djossou2017} appliqué aux données 1987--2016.
 Une rupture estimée sur la direction du vent se lit donc comme un changement de régime de
 direction --- affaiblissement ou retrait du régime d'harmattan --- et non comme une date
 d'installation pluviométrique de la mousson.
@@ -628,7 +642,10 @@ $60$ toutes les années). Les ajustements annuels sur le cycle complet portent s
 $44$ années complètes 1981--2024, l'année 2025 s'arrêtant le 6 décembre ; la fenêtre
 janvier--avril, complète chaque année, compte $45$ années. Les directions journalières
 successives sont corrélées : les écarts de BIC rapportés ci-dessous se lisent comme des
-mesures de sélection, et les intervalles comme des précisions de modèle.
+mesures de sélection, et les intervalles comme des précisions de modèle. Les scripts
+d'extraction et d'analyse, les points de grille retenus et les résultats agrégés sont
+archivés avec le document, de sorte que chaque chiffre de la section~4 se rattache au
+point, au calendrier recalé et aux années effectivement utilisés.
 
 \subsection{Cotonou : pas de bascule saisonnière dominante}
 L'extraction du littoral couvre la boîte $6{,}0$--$6{,}75^\circ$~N,
@@ -725,7 +742,7 @@ de la section~3.5 éclairent : une transition rapide est lue tantôt comme un ki
 tantôt comme deux régimes.
 
 \section{Package R}
-Le livrable logiciel du projet de recherche est un package R, équivalent circulaire de
+Le livrable logiciel à construire dans le projet de recherche est un package R, équivalent circulaire de
 \texttt{segmented} \cite{Muggeo2003}, construit sur les procédures validées aux
 sections~3 et~4 : ajustement du modèle \eqref{eq:modele} par vraisemblance profilée avec
 grille élaguée et raffinement ; profil de vraisemblance en $\tau$ et son graphique ;

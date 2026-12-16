@@ -364,7 +364,7 @@ Point d'interprétation important : le tau daté fin février n'est pas le débu
 
 ## Package R, contribution et conclusion
 
-**Le livrable logiciel :** l'équivalent circulaire du package R `segmented` — estimation de $\tau$, intervalle profilé, test d'existence.
+**Le livrable logiciel à construire :** l'équivalent circulaire du package R `segmented` — estimation de $\tau$, intervalle profilé, test d'existence.
 
 **La contribution scientifique, en quatre points :**
 
@@ -380,5 +380,5 @@ Point d'interprétation important : le tau daté fin février n'est pas le débu
 </div>
 
 <!--
-Pour conclure : le livrable logiciel du projet de recherche est un package R, l'équivalent circulaire du package segmented, qui permettra d'estimer tau, son intervalle profilé et le test d'existence sur des données angulaires. La contribution scientifique tient en quatre points. Méthodologique : la première inférence complète sur le point de rupture en régression circulaire de von Mises, estimation, précision et test. Théorique : la caractérisation de l'atténuation de la rupture par le lien arctan, des questions d'identifiabilité et du régime de faible concentration, quand kappa est petit et que l'information sur tau s'effondre. Logicielle : le package R, qui transforme le résultat en outil pour la communauté. Empirique : la bascule saisonnière des vents datée fin février à Parakou, et son absence démontrée sur le littoral de Cotonou. La faisabilité est donc établie sur les trois plans : méthodologique, numérique et applicative. Merci Monsieur, je réponds à vos questions.
+Pour conclure : le livrable logiciel à construire dans le projet de recherche est un package R, l'équivalent circulaire du package segmented, qui permettra d'estimer tau, son intervalle profilé et le test d'existence sur des données angulaires. La contribution scientifique tient en quatre points. Méthodologique : la première inférence complète sur le point de rupture en régression circulaire de von Mises, estimation, précision et test. Théorique : la caractérisation de l'atténuation de la rupture par le lien arctan, des questions d'identifiabilité et du régime de faible concentration, quand kappa est petit et que l'information sur tau s'effondre. Logicielle : le package R, qui transforme le résultat en outil pour la communauté. Empirique : la bascule saisonnière des vents datée fin février à Parakou, et son absence établie empiriquement sur le littoral de Cotonou. La faisabilité est donc établie sur les trois plans : méthodologique, numérique et applicative. Merci Monsieur, je réponds à vos questions.
 -->
