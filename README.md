@@ -69,7 +69,7 @@ Les données sont issues de la réanalyse ERA5, sur la période 1981–2025. Les
 └── resultats/      Résultats agrégés des simulations et de l’application à Parakou
 ```
 
-Les figures binaires ne sont pas versionnées dans ce premier envoi. Elles se régénèrent avec `document/figures/make_figures.py`, qui écrit les PDF attendus par le document LaTeX et les PNG attendus par la présentation Marp.
+Les figures binaires ne sont pas versionnées. Elles se régénèrent avec `document/figures/make_figures.py`, qui écrit les PDF attendus par le document LaTeX et les PNG attendus par la présentation Marp. Les logos institutionnels `unstim.png` et `ensgmm.png` ne sont pas versionnés non plus : pour présenter, les placer à côté de `presentation.md`, dans le dossier `presentation/`.
 
 ## Reproduire les calculs
 
