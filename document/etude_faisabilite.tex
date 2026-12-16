@@ -1,0 +1,876 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,longtable,array}
+\usepackage{graphicx}
+\usepackage{lmodern}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue]{hyperref}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:#1}}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\title{Régression circulaire avec point de rupture :\\
+étude de faisabilité et résultats}
+\author{Judicaël Karol DOBOEVI\\
+ENSGMM, UNSTIM, Abomey (Bénin)\\[0.4em]
+Sous la supervision du Dr Nicodème ATCHADÉ}
+\date{Décembre 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Cette étude établit la faisabilité d'une inférence sur un point de rupture inconnu dans
+une régression à réponse circulaire. La réponse suit, conditionnellement à une covariable
+linéaire, une loi de von Mises dont la direction moyenne présente un changement de pente
+en un point $\tau$ inconnu. La revue de littérature dégage une lacune précise : aucun
+travail recensé ne réunit réponse circulaire de von Mises, rupture continue inconnue dans
+la fonction de régression, asymptotique de l'estimateur de $\tau$ et test d'existence
+tenant compte de la non-identifiabilité de $\tau$ sous l'hypothèse nulle. Le modèle est
+formulé avec le lien $2\arctan$ de Fisher et Lee ; l'information de Fisher montre que la
+difficulté d'estimation est gouvernée par le produit $\beta_2^2\kappa A(\kappa)$.
+Les simulations, menées avec $1000$ réplications par configuration pour l'estimateur,
+donnent un biais faible, une erreur décroissante avec $n$, une couverture de l'intervalle
+profilé de $0{,}926$ à $0{,}942$ à $\kappa=5$ et de $0{,}905$ à $\kappa=1$, un niveau
+empirique du test bootstrap de $0{,}04$ au seuil nominal de $5\,\%$, et une puissance de
+$0{,}95$ dès $\beta_2=1$ à $n=200$. L'application aux données ERA5 de direction du vent au
+Bénin aboutit à deux résultats contrastés : sur le littoral de Cotonou, l'harmattan est
+épisodique et aucune bascule saisonnière dominante de la direction moyenne n'apparaît ;
+à Parakou, la bascule est nette, de $75^\circ$ en décembre--février à $210^\circ$ en
+juillet--août, avec une rupture continue retenue $24$ années sur $45$ en fenêtre
+janvier--avril, un $\hat\tau$ moyen au jour $51$, et un modèle à deux régimes retenu
+chaque année sur le cycle annuel complet. La faisabilité méthodologique, numérique et
+applicative est ainsi démontrée ; le projet de recherche développe les démonstrations asymptotiques
+et le package R, équivalent circulaire de \texttt{segmented}.
+
+\noindent\textbf{Mots-clés :} données circulaires ; loi de von Mises ; régression circulaire ;
+point de rupture ; rupture continue ; problème de Davies ; vraisemblance profilée ;
+direction du vent ; ERA5.
+\end{abstract}
+
+\section*{Introduction}
+Le problème traité est l'inférence sur un point de rupture inconnu dans une régression
+dont la réponse est un angle. Il se concentre sur un seul écart méthodologique :
+l'estimation du point de rupture, sa précision et le test de son existence lorsque la
+direction moyenne suit une loi de von Mises conditionnelle et change de pente en un point
+inconnu. Le document suit l'ordre Théorie $\rightarrow$ Simulations $\rightarrow$
+Application sur données réelles $\rightarrow$ Package R. La section~1 présente l'état de
+l'art et la lacune. La section~2 formule le modèle, son identifiabilité et son information
+de Fisher. La section~3 rapporte les résultats de simulation : estimateur, intervalle
+profilé, cas du saut, test d'existence et comparaison de modèles. La section~4 applique
+la méthode aux directions du vent ERA5 à Cotonou puis à Parakou. La section~5 définit le
+package R qui prolonge ces résultats. La conclusion rassemble les acquis de l'étude.
+
+\section{État de l'art}
+
+\subsection{Introduction et démarche}
+Le travail porte sur la régression à réponse circulaire (une variable angulaire, telle la
+direction du vent) lorsque la relation avec une covariable change de régime en un point de
+rupture inconnu. Il établit l'inférence sur ce point : consistance, vitesse de convergence et
+loi limite de son estimateur, ainsi qu'un test de l'existence de la rupture. Le volet
+théorique est le cœur du sujet : il ne s'agit pas d'une simple transposition au cercle de
+résultats linéaires, car la périodicité, la vraisemblance de von Mises et le régime de
+faible concentration modifient à la fois les preuves et, dans certains régimes, les
+vitesses elles-mêmes.
+
+La revue procède en trois temps : les fondements de la statistique circulaire
+(section~1.2) ; la théorie des points de rupture en régression linéaire, qui est la
+référence méthodologique (section~1.3) ; l'état des travaux sur les ruptures en contexte
+circulaire (section~1.4). Une synthèse critique (section~1.5) en dégage la lacune.
+
+\subsection{Fondements de la statistique circulaire}
+
+\subsubsection{Données circulaires et moyenne circulaire}
+Une observation circulaire est un angle $\theta\in[0,2\pi)$, les valeurs $0$ et $2\pi$
+désignant la même direction. La périodicité interdit l'usage direct des outils de la droite
+réelle : les angles $359^\circ$ et $1^\circ$ sont voisins, alors que leur moyenne
+arithmétique vaut $180^\circ$. On représente donc chaque angle par le point
+$(\cos\theta,\sin\theta)$ du cercle unité et l'on définit la direction moyenne comme la
+direction du vecteur moyen de ces points. La longueur $\bar R\in[0,1]$ de ce vecteur, dite
+longueur résultante moyenne, mesure la concentration : proche de $1$, les angles sont
+groupés ; proche de $0$, ils sont dispersés sur tout le cercle et la direction moyenne
+est mal définie. Ces notions et les lois circulaires usuelles sont présentées dans les
+ouvrages de référence \cite{Fisher1993,MardiaJupp2000} ; pour un panorama récent de la
+statistique directionnelle, voir \cite{PewseyGarciaPortugues2021}.
+
+\subsubsection{La loi de von Mises}
+La loi de von Mises, analogue circulaire de la loi normale, a pour densité
+\begin{equation}
+  f(\theta;\mu,\kappa)=\frac{\exp\{\kappa\cos(\theta-\mu)\}}{2\pi I_0(\kappa)},
+  \label{eq:vonmises}
+\end{equation}
+où $\mu$ est la direction moyenne, $\kappa\ge 0$ la concentration et $I_0$ la fonction
+de Bessel modifiée d'ordre $0$. Pour $\kappa=0$, la loi est uniforme, sans direction
+privilégiée ; lorsque $\kappa$ croît, la loi se concentre autour de $\mu$. La longueur
+résultante moyenne théorique vaut $A(\kappa)=I_1(\kappa)/I_0(\kappa)$, où $I_1$ est la
+fonction de Bessel modifiée d'ordre $1$ ; $A$ croît de $0$ à $1$ avec $\kappa$, et
+$A(\kappa)\sim\kappa/2$ quand $\kappa\to0$. Cette quantité jouera un rôle central dans
+l'analyse du régime de faible concentration (section~2.2). La loi de von Mises est le
+modèle de bruit retenu dans la plupart des travaux de régression circulaire paramétrique
+\cite{Fisher1993,MardiaJupp2000}.
+
+\subsubsection{La régression à réponse circulaire}
+Dans un modèle de régression à réponse circulaire et covariable linéaire, on suppose que
+la réponse $y$ suit une loi de von Mises dont la direction moyenne dépend d'une
+covariable $t$ : $\mu=\mu(t)$. Comme $\mu(t)$ doit rester un angle, Fisher et Lee
+\cite{FisherLee1992} systématisent le lien monotone $\mu(t)=\mu_0+g(\eta(t))$, où
+$g:\mathbb{R}\to(-\pi,\pi)$ et où le choix canonique est $g(z)=2\arctan z$ ; c'est la
+source du lien retenu ici (section~2.1). Le cadre du projet, où $t$ est le temps, se
+distingue ainsi de la régression circulaire-circulaire, fondement du travail par
+morceaux de Rueda et al.\ \cite{Rueda2016} discuté en section~1.4.2. La terminologie
+\emph{linear-circular} / \emph{circular-linear} étant employée de façon contradictoire
+dans la littérature, nous écrivons toujours explicitement « réponse circulaire,
+covariable linéaire ».
+
+Les développements récents de la régression circulaire ne comportent pas de point de
+rupture : estimation par quasi-vraisemblance semi-paramétrique \cite{Gottard2026}, cadre
+bayésien fondé sur INLA \cite{Ye2026}, mélanges de régressions circulaires estimés par
+l'algorithme EM et appliqués à des données de vent sud-africaines
+\cite{SkhosanaNakhaeiRad2026}.
+
+\subsection{Points de rupture en régression linéaire}
+La théorie des points de rupture est établie en réponse réelle. Elle sert de modèle au cadre circulaire, sans pouvoir être transposée telle quelle
+(section~1.5).
+
+\subsubsection{Saut et rupture continue}
+Deux types de rupture sont distingués. Le saut est une discontinuité de la fonction de
+régression en $\tau$. La rupture continue (\emph{kink}) est un changement de pente sans
+discontinuité, que l'on écrit $\beta_2\max(t-\tau,0)$ : ce terme est nul avant $\tau$ et
+vaut $\beta_2(t-\tau)$ après. Le point $\tau$ est un paramètre inconnu ; la vraisemblance
+n'est pas une fonction lisse de $\tau$ (elle présente un coude en chaque $\tau=t_i$), ce
+qui rend l'estimation et l'inférence non standard. Trois questions se posent pour un
+estimateur $\hat\tau$ : la consistance, la vitesse de convergence et la loi limite de
+l'erreur renormalisée. S'y ajoute une quatrième : la rupture existe-t-elle
+(section~1.3.4) ?
+
+\subsubsection{Estimation}
+Muggeo \cite{Muggeo2003} propose une méthode d'estimation d'une relation à pente brisée
+dont le point de rupture est inconnu : le modèle est linéarisé autour d'une valeur
+initiale du point, une correction est estimée, et l'on itère. La méthode est implémentée
+dans le paquet R \texttt{segmented}, dont le présent travail construit l'équivalent circulaire. Elle
+est formulée pour les modèles linéaires et linéaires généralisés usuels ; une version
+circulaire n'a pas été trouvée. L'alternative, retenue ici comme référence numérique, est
+la vraisemblance profilée : fixer $\tau$ sur une grille, estimer les autres paramètres
+pour chaque valeur, et retenir le $\tau$ qui maximise la vraisemblance.
+
+\subsubsection{Vitesse de convergence et loi limite : trois régimes}
+La nature de la rupture, et les hypothèses imposées à l'estimation, gouvernent les
+propriétés asymptotiques de $\hat\tau$. Il faut distinguer trois régimes, que la
+littérature présente souvent séparément.
+
+\emph{Saut de taille fixe.} Pour une régression par seuil avec saut, le résultat classique
+est dû à Chan \cite{Chan1993} : $\hat\tau$ converge à la vitesse $n$ (erreur en
+$O_p(n^{-1})$) et sa loi limite est non standard, de type Poisson composée. Hansen
+\cite{Hansen2000} rappelle ce résultat et étudie le régime où l'effet de seuil décroît
+avec la taille d'échantillon : la vitesse devient $n^{1-2a}$ selon sa paramétrisation, la
+loi limite est celle de l'argmax d'un processus brownien bilatéral avec dérive, et
+l'inférence peut être menée par inversion du rapport de vraisemblance.
+
+\emph{Rupture continue imposée, effet fixe.} Lorsque la continuité en $\tau$ est imposée
+et que le changement de pente $\beta_2\neq0$ est fixe, le problème redevient régulier au
+premier ordre : Feder \cite{Feder1975} établit la normalité asymptotique jointe des
+estimateurs, $\hat\tau$ compris, à la vitesse $\sqrt{n}$ ; Chan et Tsay
+\cite{ChanTsay1998} obtiennent le résultat analogue pour un modèle autorégressif à seuil
+continu, donc sous dépendance sérielle. Hansen \cite{Hansen2017} développe l'estimation et
+un test de présence du seuil pour la régression à rupture continue. Fong, Di, Huang et
+Gilbert \cite{Fong2017} montrent, sous mauvaise spécification éventuelle du modèle, que
+l'estimateur du maximum de vraisemblance, seuil compris, est asymptotiquement normal à la
+vitesse $\sqrt{n}$ lorsque la matrice de variance asymptotique est non singulière ; ils
+proposent des intervalles de Wald et par inversion de test, les comparent à des intervalles
+bootstrap et formulent des recommandations pratiques pour le choix de la méthode.
+
+\emph{Type de rupture inconnu ou effet faible.} Si l'on n'impose pas la continuité, ou si
+l'effet est faible, la vitesse se dégrade. Kim et Pollard \cite{KimPollard1990} fondent la
+théorie générale des asymptotiques en racine cubique ($n^{1/3}$). Hidalgo, Lee et Seo
+\cite{Hidalgo2019} montrent que, lorsque la nature du seuil (saut ou rupture continue)
+n'est pas imposée, la normalité asymptotique est détruite et la vitesse de $\hat\tau$
+tombe à $n^{1/3}$, avec des intervalles par inversion de test bootstrap. Chen
+\cite{Chen2021} précise le tableau en termes de super-efficacité : dans son cadre de
+régression linéaire segmentée à un point de rupture, la vitesse minimax globale en erreur
+absolue moyenne est $O(n^{-1/3})$, alors qu'un estimateur super-efficace peut atteindre
+ponctuellement, pour chaque paramètre fixé, $O(n^{-1})$ dans le cas d'un saut et
+$O(n^{-1/2})$ dans le cas d'une rupture continue. Ces vitesses ponctuelles ne valent pas
+uniformément sur l'espace des paramètres ; elles ne contredisent donc ni le régime
+$\sqrt{n}$ sous continuité imposée, ni la vitesse minimax globale.
+
+Le tableau~1 résume ces régimes. Il répond à la question centrale du cadre
+circulaire : la loi limite de $\hat\tau$ n'est « non standard » que dans certains régimes
+(saut, effet faible, type inconnu, et sous l'hypothèse nulle pour le test) ; dans le cas
+régulier d'une rupture continue à effet fixe, elle est normale à la vitesse $\sqrt{n}$.
+C'est cette cartographie qui structure le cadre théorique du modèle de von Mises
+(section~2).
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}p{4.6cm}p{2.6cm}p{3.4cm}p{3.6cm}@{}}
+\toprule
+Régime & Erreur $\hat\tau-\tau_0$ & Loi limite & Références\\
+\midrule
+Saut, effet fixe & $O_p(n^{-1})$ & Poisson composée & \cite{Chan1993,Hansen2000}\\
+Rupture continue imposée, & $O_p(n^{-1/2})$ & normale jointe &
+\cite{Feder1975,ChanTsay1998}\\
+$\beta_2\neq0$ fixe & & & \cite{Hansen2017,Fong2017}\\
+Type inconnu ou effet faible & $O_p(n^{-1/3})$ & argmax gaussien &
+\cite{KimPollard1990,Hidalgo2019,Chen2021}\\
+Sous $H_0:\beta_2=0$ & $\tau$ non identifiable & supremum d'un processus &
+\cite{Davies1977,Andrews1993}\\
+\bottomrule
+\end{tabular}
+\caption{Régimes asymptotiques de l'estimateur du point de rupture en régression linéaire.}
+\label{tab:regimes}
+\end{table}
+
+\subsubsection{Existence de la rupture et problème de Davies}
+Pour tester l'existence d'une rupture continue ($H_0:\beta_2=0$), le paramètre $\tau$
+n'apparaît plus dans le modèle sous l'hypothèse nulle : il n'est pas identifiable et le
+rapport de vraisemblance ne suit plus asymptotiquement une loi du $\chi^2_1$. C'est le
+problème de Davies \cite{Davies1977,Davies1987} : la statistique de test est le supremum,
+sur $\tau$, d'un processus indexé par $\tau$, et ses quantiles s'obtiennent par calcul
+(borne de Davies, conservatrice) ou par bootstrap. Andrews \cite{Andrews1993} développe
+la théorie des tests supremum (sup-Wald, sup-LM, sup-LR) pour les changements structurels
+à point inconnu, avec élagage (\emph{trimming}) du domaine de $\tau$ pour éviter les
+bords ; Andrews et Ploberger \cite{AndrewsPloberger1994} montrent que des tests moyens ou
+exponentiels sont optimaux en puissance moyenne pondérée, le supremum n'étant optimal
+contre aucune alternative précise. Hansen \cite{Hansen1996} justifie la calibration par
+bootstrap sous l'hypothèse nulle ajustée lorsque le paramètre de nuisance n'est pas
+identifié sous $H_0$. Lee, Seo et Shin \cite{LeeSeoShin2011} traitent le test supremum du
+rapport de vraisemblance lorsque l'approximation quadratique du critère est intractable,
+ce qui est précisément le cas du critère de von Mises profilé. Dans le cadre segmenté,
+Muggeo \cite{Muggeo2016} propose un test de type score pour l'existence du point de
+rupture, qui ne requiert que le modèle nul, et \cite{Muggeo2017} des intervalles pour
+$\tau$ par score lissé (\emph{induced smoothing}). Hansen \cite{Hansen2017} propose un
+test de présence du seuil pour la régression à rupture continue, fondé sur une statistique
+de type $F$ et un bootstrap multiplicateur.
+
+Plus récemment, Ekvall, Hössjer, Bottai et Albin \cite{Ekvall2026} établissent la loi
+asymptotique du rapport de vraisemblance lorsque coexistent un paramètre de nuisance non
+identifiable sous $H_0$, un paramètre d'intérêt au bord de l'espace des paramètres et une
+information singulière : la limite est le supremum d'un processus $\bar\chi^2$, non central
+sous alternatives locales. Les modèles à point de rupture figurent parmi leurs exemples.
+Ce cadre général réduit la nouveauté du seul test supremum, mais il ne traite ni les
+données circulaires, ni l'asymptotique de $\hat\tau$ sous l'alternative, ni le régime de
+faible concentration ; Dans le modèle étudié ici, $\beta_2$ est signé : $\beta_2=0$ est un point intérieur de
+l'espace du paramètre d'effet, et la difficulté centrale est la disparition de $\tau$
+sous $H_0$, jointe à la géométrie du lien $2\arctan$ et au rôle de $\kappa$.
+
+\subsection{Ruptures en statistique circulaire}
+
+\subsubsection{Ruptures dans une suite d'angles, sans covariable}
+Un premier ensemble de travaux traite des angles observés dans un ordre donné, sans
+covariable : la direction moyenne (ou la concentration) y est constante par morceaux.
+Lombard \cite{Lombard1986} ouvre le sujet par des procédures par rangs pour la détection
+et l'estimation d'un changement angulaire. Ghosh, Jammalamadaka et Vasudaven
+\cite{Ghosh1999} étudient, pour la loi de von Mises, des tests du rapport de vraisemblance
+généralisé et bayésiens d'un changement de direction moyenne, $\kappa$ connu ou non : c'est
+un voisin direct pour le test d'existence circulaire, mais toujours sans covariable.
+Grabovsky et Horváth \cite{GrabovskyHorvath2001}, référence de départ indiquée par
+l'encadrant, étudient la détection d'un changement dans une suite ordonnée d'angles,
+principalement sous l'angle d'un changement de concentration, à l'aide d'une procédure de
+type CUSUM ; leur cadre ne comporte ni covariable ni régression.
+
+Les travaux récents, fondés sur la géométrie intrinsèque du tore, établissent des tests
+non paramétriques d'existence et des lois limites pour des changements de concentration,
+de direction moyenne, ou des deux, y compris pour des données angulaires bivariées, avec
+des applications météorologiques \cite{Biswas2024a,Biswas2024b}. Biswas et Banerjee
+\cite{BiswasBanerjee2026} proposent un test sans hypothèse de loi pour un changement de la
+direction moyenne, dont la statistique converge sous $H_0$ vers la loi de Kolmogorov ; avec
+consistance du test et propriétés asymptotiques de l'estimateur de la position du
+changement. C'est, à notre connaissance, le travail le plus proche du projet
+sur l'estimateur du point de rupture, dans un cadre sans covariable et en régime de saut
+(constante par morceaux). Loizidou,
+Anastasiou et Ley \cite{Loizidou2026} proposent une détection de ruptures multiples dans un
+signal circulaire constant par morceaux, par isolement des ruptures et test de
+permutation, avec un contraste dérivé pour un bruit de von Mises ; l'inférence repose sur
+la permutation, sans théorie asymptotique pour l'estimateur. Aucun de ces travaux n'a de
+covariable ni de fonction de régression.
+
+\subsubsection{Régression circulaire par morceaux}
+Rueda, Fernández, Barragán, Mardia et Peddada \cite{Rueda2016} relient une réponse
+circulaire à un régresseur circulaire par une fonction par morceaux, avec une
+vraisemblance de von Mises et une courbe continue aux points de raccord. Comme le cercle
+est fermé, deux points de raccord sont nécessaires pour définir deux secteurs. Les points
+de raccord y sont supposés connus ; aucune théorie asymptotique pour eux ni aucun test
+d'existence n'est développé. C'est le travail
+le plus proche du projet sur l'ingrédient « régression par morceaux », mais la covariable
+y est circulaire et les ruptures y sont connues.
+
+\subsubsection{Lois circulaires par morceaux}
+À titre de voisinage, des familles de lois circulaires à deux morceaux existent :
+Nadarajah et Bell \cite{NadarajahBell2026} raccordent deux composantes de type bêta en un
+point de coupure déterminé par les données, sous contraintes de continuité et de
+périodicité ; Ameijeiras-Alonso, Gijbels et Verhasselt \cite{Ameijeiras2022} construisent
+une famille unimodale à deux morceaux autour d'une direction modale, avec des paramètres
+de \emph{peakedness} différents à gauche et à droite. Ces modèles sont marginaux, sans
+covariable ni rupture dans la relation de régression : ils relèvent d'un objet différent
+de celui du projet.
+
+\subsection{Synthèse critique}
+
+\subsubsection{Ce que la littérature établit, et ce qu'elle ne fournit pas}
+Trois constats se dégagent. (i) Le cadre linéaire dispose d'une théorie complète, dont la
+cartographie en régimes (tableau~1) : normalité asymptotique à la vitesse $\sqrt{n}$ pour
+une rupture continue régulière, vitesses et lois non standard pour un saut ou un effet
+faible, problème de Davies sous l'hypothèse nulle. (ii) Le cadre circulaire dispose de
+méthodes de détection de ruptures sur des suites d'angles, certaines avec des propriétés
+asymptotiques pour l'estimateur. (iii) La régression circulaire par morceaux
+existe, mais avec des ruptures connues et une covariable circulaire.
+
+En revanche, la combinaison centrale n'a pas été trouvée. Formulation précise de la lacune :
+\emph{à notre connaissance, aucun travail ne traite conjointement une régression à
+réponse circulaire de loi de von Mises conditionnelle, dont la direction moyenne est une
+fonction continue d'une covariable linéaire présentant un changement de pente en un point
+$\tau$ inconnu, avec asymptotique de l'estimateur $\hat\tau$ et test d'existence tenant
+compte de la non-identifiabilité de $\tau$ sous l'hypothèse nulle.} Les ingrédients
+existent séparément : régression circulaire par morceaux à frontières connues
+\cite{Rueda2016}, détection de ruptures inconnues dans des suites d'angles sans covariable
+\cite{Lombard1986,Ghosh1999,GrabovskyHorvath2001,Biswas2024a,BiswasBanerjee2026,Loizidou2026},
+et asymptotique générale des tests du rapport de vraisemblance avec nuisance non
+identifiable \cite{Davies1977,Davies1987,AndrewsPloberger1994,Ekvall2026}. Le « voisin le
+plus proche » dépend donc de l'ingrédient considéré, et toute formulation plus large de la
+lacune (par exemple « il n'existe pas de test de rupture pour données circulaires ») serait
+fausse.
+
+Trois obstacles propres au cercle empêchent de recopier la théorie linéaire : la
+périodicité (les écarts se mesurent modulo $2\pi$ et la fonction de régression doit rester
+un angle, d'où le lien et sa saturation, section~2.1) ; la vraisemblance de von Mises, non
+quadratique, dont le score en $\mu$ est $\kappa\sin(y-\mu)$ ; et le régime de faible
+concentration $\kappa\to0$, où la direction moyenne devient mal définie. Ce dernier
+régime peut être quantifié (section~2.2) et se rattache à la théorie des signaux
+directionnels faibles de Paindaveine et Verdebout \cite{PaindaveineVerdebout2017}, qui
+étudient les tests près des singularités du modèle directionnel ; elle éclaire directement le régime de faible
+concentration du modèle de régression.
+
+\subsubsection{Tableau comparatif}
+Le tableau~2 confronte les travaux circulaires aux éléments requis par le projet.
+Le tiret indique que l'élément ne fait pas partie du cadre de l'article.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}p{6.2cm}cccc@{}}
+\toprule
+Travail & Covariable & Rupture & Théorie de & Test de\\
+ & (régression) & inconnue & l'estimateur & rupture\\
+\midrule
+Lombard (1986) \cite{Lombard1986} & non & oui & --- & oui\\
+Ghosh et al.\ (1999) \cite{Ghosh1999} & non & oui & --- & oui\\
+Grabovsky, Horváth (2001) \cite{GrabovskyHorvath2001} & non & oui & --- & oui\\
+Biswas, Banerjee, Laha (2024) \cite{Biswas2024a,Biswas2024b} & non & oui & --- & oui\\
+Biswas, Banerjee (2026) \cite{BiswasBanerjee2026} & non & oui & oui & oui\\
+Loizidou et al.\ (2026) \cite{Loizidou2026} & non & oui (multiples) & non & oui (permutation)\\
+Rueda et al.\ (2016) \cite{Rueda2016} & oui (circulaire) & non (connue) & non & non\\
+Nadarajah, Bell (2026) \cite{NadarajahBell2026} & non & coupure de densité & partielle & non\\
+Ameijeiras-Alonso et al.\ (2022) \cite{Ameijeiras2022} & non & direction modale & oui & non\\
+Régressions récentes \cite{Gottard2026,Ye2026,SkhosanaNakhaeiRad2026} & oui & non & --- & ---\\
+\midrule
+\textbf{Projet} & \textbf{oui (linéaire)} & \textbf{oui} & \textbf{oui} & \textbf{oui}\\
+\bottomrule
+\end{tabular}
+\caption{Positionnement du projet parmi les travaux circulaires. « Théorie de l'estimateur »
+désigne une asymptotique de l'estimateur du point de rupture.}
+\label{tab:positionnement}
+\end{table}
+
+\section{Modèle et cadre théorique}
+
+\subsection{Le modèle}
+On observe des couples $(t_i,y_i)$, $i=1,\dots,n$, où $t_i\in[0,1]$ est une covariable
+(ici le temps, rescalé) et $y_i\in[0,2\pi)$ une réponse circulaire. Le modèle retenu est
+\begin{equation}
+  y_i \sim \text{von Mises}\bigl(\mu(t_i),\kappa\bigr),\qquad
+  \mu(t)=\mu_0+2\arctan\bigl[\eta(t)\bigr],\qquad
+  \eta(t)=\beta_1 t+\beta_2\,(t-\tau)_+,
+  \label{eq:modele}
+\end{equation}
+où $(x)_+=\max(x,0)$, $\mu_0$ est une direction de référence, $\kappa>0$ la concentration,
+$\tau\in(0,1)$ le point de rupture inconnu, et $\beta_1,\beta_2$ les paramètres de pente
+sur l'échelle latente $\eta$. Le lien $2\arctan$ est celui de Fisher et Lee
+\cite{FisherLee1992}. L'estimateur est l'estimateur du maximum de vraisemblance, calculé
+par vraisemblance profilée en $\tau$ (section~3.1).
+
+La figure~\ref{fig:modele} schématise le modèle : la direction moyenne tourne de façon
+continue, sa pente change en $\tau$, et les observations se dispersent autour d'elle
+selon la concentration $\kappa$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_modele.pdf}
+\caption{Schéma du modèle. (a) Direction moyenne
+$\mu(t)=\mu_0+2\arctan[\eta(t)]$ : la courbe est continue en $\tau$, seule sa pente
+change ; les pentes $\beta_1$ et $\beta_1+\beta_2$ sont celles de l'échelle latente
+$\eta$, et le lien arctan atténue la rupture sur l'échelle des angles.
+(b) Observations $y_i$ sur le cercle autour de la direction moyenne $\mu$ : la
+concentration $\kappa$ gouverne leur dispersion, faible à gauche, forte à droite.}
+\label{fig:modele}
+\end{figure}
+
+\paragraph{Pentes de $\eta$ et pentes de $\mu$.}
+La pente de $\eta$ vaut $\beta_1$ avant $\tau$ et $\beta_1+\beta_2$ après. La pente de la
+direction moyenne est
+\begin{equation}
+  \mu'(t)=\frac{2\,\eta'(t)}{1+\eta(t)^2},\qquad
+  \mu'(\tau^+)-\mu'(\tau^-)=\frac{2\beta_2}{1+\beta_1^2\tau^2}.
+  \label{eq:sautderivee}
+\end{equation}
+Le lien atténue la rupture angulaire lorsque $|\eta(\tau)|=|\beta_1\tau|$ est grand : le
+facteur $2/(1+\eta(\tau)^2)$ vaut $2$ si $\eta(\tau)=0$, $1$ si $|\eta(\tau)|=1$ et
+$0{,}4$ si $|\eta(\tau)|=2$. L'ampleur angulaire de la rupture dépend donc de $\beta_2$ et
+de la position $\eta(\tau)$ ; le cas $\beta_1=0$ des simulations de la section~3 est le
+cas d'atténuation minimale, et l'application de la section~4 couvre le cas général.
+
+\paragraph{Saturation.}
+$\mu(t)$ vit dans l'intervalle ouvert $(\mu_0-\pi,\mu_0+\pi)$ : la variation totale d'une
+transition monotone est strictement inférieure à un tour complet, et les deux plateaux
+asymptotiques correspondent à la même direction, l'antipode de $\mu_0$. Le domaine
+d'usage du modèle est une transition unique d'amplitude inférieure à $2\pi$, ce qui
+détermine le découpage temporel de l'application : fenêtre de transition en
+janvier--avril et modèle à deux régimes sur le cycle annuel complet (section~4.3).
+Près de la saturation, la vitesse angulaire décroît comme $2\beta/\eta^2$ : la transition
+est rapide au centre et lente aux extrémités, forme qui correspond à la bascule
+saisonnière observée à Parakou.
+
+\paragraph{Identifiabilité.}
+Quatre cas limites structurent la théorie. (i) Si $\beta_2=0$, $\tau$ disparaît du
+modèle : c'est le problème de Davies pour le test d'existence. (ii) Si $\kappa=0$, la loi
+est uniforme et $\mu(t)$ tout entier disparaît. (iii) Si $\tau\ge1$, le terme de rupture
+est identiquement nul ; si $\tau\le0$, il se confond avec un terme linéaire et seul
+$\beta_1+\beta_2$ est identifiable ; $\tau$ est donc intérieur et son domaine de
+recherche est élagué, conformément à la théorie des tests supremum
+\cite{Andrews1993}. (iv) $\mu_0$ est défini modulo $2\pi$, et $\mu(0)=\mu_0$ fixe
+l'interprétation du centrage de $t$.
+
+\subsection{Information de Fisher et régimes faibles}
+Le régime de faible concentration se quantifie par l'information de Fisher. Pour la
+densité \eqref{eq:vonmises}, le score en $\mu$ est $\kappa\sin(\theta-\mu)$ et, puisque
+$\E\sin^2(\theta-\mu)=A(\kappa)/\kappa$ avec $A(\kappa)=I_1(\kappa)/I_0(\kappa)$,
+\begin{equation}
+  \mathcal{I}_\mu=\kappa^2\,\E\sin^2(\theta-\mu)=\kappa A(\kappa)
+  \;\sim\;\frac{\kappa^2}{2}\qquad(\kappa\to0).
+  \label{eq:fisher}
+\end{equation}
+Les paramètres $\mu$ et $\kappa$ sont orthogonaux au premier ordre. Pour $\tau$,
+$\partial\mu/\partial\tau=-2\beta_2\mathbf{1}\{t>\tau\}/(1+\eta(t)^2)$, d'où, avant
+projection sur les paramètres de nuisance,
+\begin{equation}
+  \mathcal{I}_{\tau\tau}\;\propto\;\beta_2^2\,\kappa A(\kappa)\,C(\tau),
+  \qquad
+  C(\tau)=\E\!\left[\frac{\mathbf{1}\{t>\tau\}}{(1+\eta(t)^2)^2}\right].
+  \label{eq:fishertau}
+\end{equation}
+Le produit $\beta_2^2\kappa A(\kappa)$ gouverne donc la difficulté d'estimer $\tau$ :
+$\operatorname{sd}(\hat\tau)\asymp\bigl(|\beta_2|\sqrt{n\kappa A(\kappa)}\bigr)^{-1}$,
+soit $\sqrt{2}/(|\beta_2|\kappa\sqrt{n})$ quand $\kappa\to0$. Trois régimes en
+découlent, en écho au tableau~1. Dans le cas régulier ($\beta_2\neq0$ et $\kappa>0$
+fixés, $\tau$ intérieur, densité du plan strictement positive autour de $\tau$), la
+vitesse est $\sqrt{n}$ et la loi limite normale, en analogue de
+\cite{Feder1975,ChanTsay1998,Hansen2017,Fong2017}. Sous $H_0:\beta_2=0$, la statistique
+du rapport de vraisemblance profilé est un supremum de processus, de type Davies
+\cite{Davies1977,Andrews1993,Ekvall2026}. Dans les régimes faibles, $\beta_2\to0$ ou
+$\kappa\to0$ avec $n\beta_2^2\kappa A(\kappa)$ borné, la loi limite est non standard,
+dans la lignée des signaux directionnels faibles \cite{PaindaveineVerdebout2017}.
+L'atténuation du lien, facteur $(1+\eta^2)^{-2}$ dans \eqref{eq:fishertau}, ajoute une
+troisième source de faiblesse, propre au modèle : une rupture située là où $|\eta|$ est
+grand est presque invisible dans $\mu$. La démonstration de ces trois régimes dans le
+modèle de von Mises, par un argument de processus empirique adapté au score
+$\kappa\sin(y-\mu(t))$, constitue le volet théorique du projet de recherche ; les sections~3 et~4
+établissent dès maintenant le comportement numérique et applicatif des procédures.
+
+\section{Résultats de simulation}
+
+\subsection{Dispositif}
+Les données sont simulées selon \eqref{eq:modele} : $t_i$ uniformes sur $[0,1]$,
+$y_i$ de loi de von Mises de direction $\mu(t_i)$ et de concentration $\kappa$.
+L'estimation procède par vraisemblance profilée : $\tau$ est cherché sur la grille
+élaguée $[0{,}15\,;\,0{,}85]$, d'abord grossière puis raffinée au pas de $0{,}01$ autour
+du meilleur point ; pour chaque $\tau$, $(\mu_0,\beta_1,\beta_2,\kappa)$ sont estimés
+par maximisation numérique à gradient analytique et multi-départs, $\kappa$ étant
+estimé. L'intervalle de confiance est l'intervalle de rapport de vraisemblance profilé
+au niveau $95\,\%$,
+\begin{equation}
+  \bigl\{\tau:\;2\bigl[\ell(\hat\tau)-\ell_p(\tau)\bigr]\le 3{,}841\bigr\},
+  \label{eq:icprofile}
+\end{equation}
+où $\ell_p$ est la log-vraisemblance profilée : une chute de log-vraisemblance d'au plus
+$1{,}9205$. Évalué sur la grille, l'intervalle rapporté est l'enveloppe des points de
+grille admissibles. Le test d'existence utilise le supremum du rapport de vraisemblance
+entre modèle avec et sans rupture, calibré par bootstrap paramétrique sous le modèle nul
+ajusté, avec la p-valeur $p=\bigl(1+\#\{T_b\ge T_{\mathrm{obs}}\}\bigr)/(B+1)$.
+Chaque configuration de l'estimateur compte $1000$ réplications, soit une erreur de
+Monte-Carlo d'environ $0{,}7$ point sur une couverture ; les graines et les résultats
+bruts sont archivés et chaque chiffre est reproductible.
+
+\subsection{L'estimateur du point de rupture}
+Le tableau~3 donne les résultats pour $\mu_0=0{,}8$, $\beta_1=0$, $\tau=0{,}5$.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+$n$ & $\beta_2$ & $\kappa$ & Biais & RMSE & Err.\ abs.\ méd. & Couverture & Long.\ IC\\
+\midrule
+100 & 2 & 5 & $-0{,}0023$ & 0,0835 & 0,038 & 0,939 & 0,223\\
+200 & 2 & 5 & $0{,}0014$ & 0,0511 & 0,028 & 0,926 & 0,150\\
+400 & 2 & 5 & $-0{,}0005$ & 0,0332 & 0,020 & 0,939 & 0,102\\
+800 & 2 & 5 & $-0{,}0008$ & 0,0220 & 0,010 & 0,942 & 0,067\\
+100 & 4 & 5 & $-0{,}0020$ & 0,0439 & 0,020 & 0,930 & 0,124\\
+200 & 4 & 5 & $-0{,}0007$ & 0,0259 & 0,010 & 0,928 & 0,080\\
+400 & 4 & 5 & $-0{,}0003$ & 0,0179 & 0,010 & 0,936 & 0,052\\
+800 & 4 & 5 & $0{,}0005$ & 0,0121 & 0,010 & 0,934 & 0,034\\
+400 & 4 & 2 & $-0{,}0042$ & 0,0364 & 0,020 & 0,928 & 0,108\\
+400 & 4 & 1 & $-0{,}0086$ & 0,0939 & 0,038 & 0,905 & 0,213\\
+\bottomrule
+\end{tabular}
+\caption{Estimateur de $\tau$ (vrai $\tau=0{,}5$, $\beta_1=0$, $1000$ réplications par
+ligne) : biais, RMSE, erreur absolue médiane, couverture et longueur moyenne de
+l'intervalle profilé à $95\,\%$.}
+\label{tab:estimateur}
+\end{table}
+
+La figure~\ref{fig:simulations} visualise ces résultats : l'erreur d'estimation
+décroît avec $n$ en suivant la référence en $n^{-1/2}$, et la couverture de
+l'intervalle profilé reste légèrement sous le niveau nominal.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_simulations.pdf}
+\caption{Résultats de simulation à $\kappa=5$ ($1000$ réplications par configuration).
+(a) RMSE de $\hat\tau$ en fonction de $n$, échelles logarithmiques, avec la référence
+en $n^{-1/2}$ du régime régulier : l'erreur décroît régulièrement et diminue quand
+$\beta_2$ augmente. (b) Couverture de l'intervalle profilé à $95\,\%$ : elle se situe
+entre $0{,}926$ et $0{,}942$, légèrement sous le niveau nominal.}
+\label{fig:simulations}
+\end{figure}
+
+Quatre conclusions se dégagent. Premièrement, le biais est faible en valeur absolue
+($0{,}009$ au maximum) et l'erreur diminue régulièrement avec $n$ : l'estimateur se
+comporte comme un estimateur consistant. Deuxièmement, la pente log-log du RMSE entre les extrémités
+$n=100$ et $n=800$ vaut $-0{,}64$ ($\beta_2=2$) et $-0{,}62$ ($\beta_2=4$) ; les pentes
+successives se rapprochent de $-0{,}5$, signature du transitoire de taille finie du
+régime $\sqrt{n}$ du tableau~1. Troisièmement, la couverture de l'intervalle profilé,
+de $0{,}926$ à $0{,}942$ à $\kappa=5$ et $0{,}905$ à $\kappa=1$, est inférieure au niveau
+nominal $0{,}95$ au-delà de l'erreur de Monte-Carlo : l'intervalle profilé sur grille est
+légèrement optimiste, effet de la discrétisation et du régime de taille finie, et sa
+longueur décroît de $0{,}223$ à $n=100$ jusqu'à $0{,}034$ à $n=800$ ($\beta_2=4$,
+$\kappa=5$). Quatrièmement, à $n=400$ et $\beta_2=4$, passer de $\kappa=5$ à $\kappa=1$
+multiplie le RMSE par cinq ($0{,}018$ à $0{,}094$) ; la prédiction de Fisher
+\eqref{eq:fisher} donne un facteur $3{,}2$ : le régime de faible concentration dégrade
+l'estimation au-delà de l'approximation quadratique, conformément à l'analyse du produit
+$\beta_2^2\kappa A(\kappa)$. Les estimations proches des bords de la grille sont rares
+($1{,}3\,\%$ au plus, à $\kappa=1$) et aucun échec de convergence n'a été observé sur
+environ $28\,000$ appels d'optimisation par configuration contrôlée.
+
+\subsection{Le cas du saut}
+Sous mauvaise spécification --- saut de direction
+$\mu(t)=0{,}8+\pi\mathbf{1}(t>0{,}5)$, $\kappa=5$, ajusté par le modèle à rupture
+continue, $500$ réplications --- $\hat\tau$ tombe exactement sur $0{,}5$ dans
+$59{,}4\,\%$ des cas à $n=100$ et $98{,}6\,\%$ à $n=400$, avec des RMSE de $0{,}0119$ et
+$0{,}0012$. Le modèle continu localise donc le saut avec une précision d'ordre $n^{-1}$,
+conforme au premier régime du tableau~1 ; l'erreur absolue médiane, nulle, reflète la
+concentration des estimations sur le point de grille $0{,}5$.
+
+\subsection{Le test d'existence}
+Le test supremum du rapport de vraisemblance, calibré par bootstrap paramétrique, est
+évalué à $\beta_1=0{,}5$, $\kappa=5$, $\tau$ cherché sur une grille de $11$ points.
+À $n=200$, sur $R=400$ réplications et $B=199$ rééchantillons, les taux de rejet sous
+$H_0$ sont de $0{,}04$ au niveau nominal $5\,\%$ et de $0{,}06$ au niveau $10\,\%$ : le
+test tient son niveau, avec une légère conservativité cohérente avec la grille de
+recherche. La puissance à $n=200$ atteint $0{,}95$ dès $\beta_2=1$ et $1{,}00$ pour
+$\beta_2=2$ et $\beta_2=4$ ($R=100$, $B=99$). La loi nulle simulée du supremum
+($1000$ tirages par configuration, vrais paramètres) donne un quantile à $95\,\%$
+d'environ $6{,}1$ à $n=200$, très supérieur au $3{,}84$ du $\chi^2_1$ : la calibration par
+bootstrap est indispensable, exactement comme le prédit le problème de Davies.
+
+\subsection{Comparaison de modèles}
+Trois modèles sont comparés par BIC. $M_0$, sans rupture :
+$\mu(t)=\mu_0+2\arctan(\beta_1t)$, $3$ paramètres. $M_1$, rupture continue
+\eqref{eq:modele}, $5$ paramètres. $M_2$, deux arcs de direction constante $m_1$ sur
+$[a,b[$ et $m_2$ ailleurs, en temps périodique, $\kappa$ commun, $5$ paramètres.
+Cinq scénarios générateurs ($\kappa=4$, $n\in\{200,400\}$, $300$ réplications par
+cellule) : constante ; rupture continue en $0{,}5$ ; saut de $\pi$ en $0{,}5$ ; deux
+régimes ($225^\circ$ sur $[0{,}35\,;\,0{,}75[$, $45^\circ$ ailleurs) ; deux régimes à
+transitions sigmoïdes. Les fréquences de choix sont les suivantes. Scénario rupture
+continue : $M_1$ choisi dans $100\,\%$ des cas aux deux tailles. Scénarios deux régimes,
+abrupt ou lisse : $M_2$ choisi dans $100\,\%$ des cas, avec une erreur médiane totale de
+$0{,}02$ sur les deux bornes. Scénario nul : $M_0$ choisi dans $87{,}7\,\%$ ($n=200$) et
+$94{,}0\,\%$ ($n=400$) des cas, $M_2$ absorbant les autres cas. Scénario saut : $M_1$ choisi
+dans $65{,}7\,\%$ ($n=200$) et $63{,}7\,\%$ ($n=400$) des cas, $M_2$ dans les autres cas : un
+saut unique est le plus souvent lu comme une rupture continue raide, ce qui confirme la
+lecture du cas du saut ci-dessus. La sélection distingue donc correctement la nature de
+la transition lorsque celle-ci correspond à l'un des modèles, et son comportement sous
+saut est quantifié.
+
+\section{Application : direction du vent au Bénin}
+
+\subsection{Phénomène et données}
+L'application est la bascule saisonnière de la direction du vent au Bénin : harmattan sec
+de nord-est en saison sèche, flux humide de sud-ouest en saison des pluies. Les dates de
+référence de la mousson ouest-africaine relèvent d'autres quantités : pré-onset régional
+moyen le 14~mai et saut de mousson le 24~juin \cite{SultanJanicot2003}, début de saison
+des pluies le 29~avril à Parakou et, sur le littoral, grande et petite saisons des
+pluies à Cotonou \cite{Djossou2017}.
+Une rupture estimée sur la direction du vent se lit donc comme un changement de régime de
+direction --- affaiblissement ou retrait du régime d'harmattan --- et non comme une date
+d'installation pluviométrique de la mousson.
+
+Les données sont celles de la réanalyse ERA5 \cite{Hersbach2020}, jeu
+\texttt{reanalysis-era5-single-levels-timeseries} du Copernicus Climate Change Service
+\cite{Copernicus2023} : composantes horaires \texttt{u10} et \texttt{v10} du vent à
+$10$~m, grille de $0{,}25^\circ$, du 1er janvier 1981 au 6 décembre 2025. La direction
+horaire, au sens météorologique (d'où vient le vent), vaut $\operatorname{atan2}(-u,-v)$.
+La direction journalière est la moyenne circulaire des $24$ directions horaires,
+accompagnée de la longueur résultante intra-journalière et de la vitesse moyenne ; le
+jour de l'année est aligné sur le calendrier (29 février à $59{,}5$, 1er mars au jour
+$60$ toutes les années). Les ajustements annuels sur le cycle complet portent sur les
+$44$ années complètes 1981--2024, l'année 2025 s'arrêtant le 6 décembre ; la fenêtre
+janvier--avril, complète chaque année, compte $45$ années. Les directions journalières
+successives sont corrélées : les écarts de BIC rapportés ci-dessous se lisent comme des
+mesures de sélection, et les intervalles comme des précisions de modèle.
+
+\subsection{Cotonou : pas de bascule saisonnière dominante}
+L'extraction du littoral couvre la boîte $6{,}0$--$6{,}75^\circ$~N,
+$2{,}25$--$2{,}75^\circ$~E ($12$ points de grille) ; le point retenu est
+$6{,}25^\circ$~N, $2{,}5^\circ$~E. Le tableau~4 donne, par latitude de la boîte et longitudes confondues, la part
+des jours dont la direction du vecteur vent moyen journalier tombe dans le secteur
+nord-est ($0$ à $135^\circ$), signature de l'harmattan.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+Latitude & Déc. & Janv. & Févr. & Mars & Avr. & Juil.--août\\
+\midrule
+$6{,}00^\circ$ & 0,035 & 0,079 & 0,015 & 0,004 & 0,001 & 0,000\\
+$6{,}25^\circ$ & 0,029 & 0,071 & 0,011 & 0,003 & 0,001 & 0,000\\
+$6{,}50^\circ$ & 0,035 & 0,079 & 0,014 & 0,004 & 0,001 & 0,000\\
+$6{,}75^\circ$ & 0,052 & 0,107 & 0,028 & 0,004 & 0,001 & 0,000\\
+\bottomrule
+\end{tabular}
+\caption{Cotonou, ERA5 1981--2025 : part des jours de direction nord-est ($0$--$135^\circ$)
+par latitude de la boîte d'extraction, longitudes confondues, et par mois.}
+\label{tab:cotonou}
+\end{table}
+
+Le résultat est net et homogène sur toute la boîte : même en janvier, mois le plus
+favorable, les jours de nord-est ne représentent que $7{,}1\,\%$ au point retenu et
+$10{,}7\,\%$ au point le plus septentrional ; dès février, la part tombe à $1$--$3\,\%$,
+et elle est inférieure à $0{,}05\,\%$ en juillet--août. Sur le littoral béninois, l'harmattan est un phénomène
+épisodique et la direction du vent est dominée le reste de l'année par le flux hors
+secteur nord-est : il n'existe pas de bascule saisonnière dominante de la direction
+moyenne à dater par un point de rupture. Ce résultat négatif est un résultat de
+faisabilité à part entière : il localise le signal, et il désigne le site intérieur
+comme le lieu où la méthode s'applique.
+
+\subsection{Parakou : une bascule nette et datée}
+L'extraction de Parakou couvre quatre points de grille,
+$(9{,}25\,;\,2{,}5)$, $(9{,}25\,;\,2{,}75)$, $(9{,}5\,;\,2{,}5)$ et $(9{,}5\,;\,2{,}75)$ ;
+le point retenu, le plus proche de Parakou, est $(9{,}25^\circ\text{ N}\,;\,
+2{,}75^\circ\text{ E})$. La série journalière compte $16\,411$ jours sans trou, avec une
+longueur résultante intra-journalière moyenne de $0{,}791$. La direction moyenne vaut
+$75{,}4^\circ$ en décembre--février ($\bar R=0{,}547$) et $210{,}0^\circ$ en
+juillet--août ($\bar R=0{,}939$) : un contraste saisonnier de $135^\circ$, présent aux
+quatre points de la boîte ($67^\circ$ à $9{,}5^\circ$~N et $75^\circ$ à
+$9{,}25^\circ$~N en décembre--février ; $207^\circ$ à $211^\circ$ en juillet--août).
+La sensibilité au point de grille est faible : écart angulaire journalier médian de
+$3{,}7^\circ$ entre les deux points les plus proches de Parakou, et conclusions
+inchangées ; la sensibilité à l'agrégation journalière (direction du vecteur moyen
+contre moyenne circulaire des directions) est du même ordre, écart médian $3{,}0^\circ$,
+concentrée sur la saison d'harmattan.
+
+La figure~\ref{fig:parakou} montre cette climatologie : le régime d'harmattan de
+décembre--février, la transition de février datée par $\hat\tau$, puis le régime de
+mousson atlantique stable en juillet--août.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_parakou.pdf}
+\caption{Direction moyenne du vent à Parakou ($9{,}25^\circ$~N ; $2{,}75^\circ$~E),
+climatologie 1981--2025 des données ERA5 : moyenne par jour de l'année et lissage
+circulaire sur $31$ jours. Le régime d'harmattan de décembre--février pointe vers
+$75^\circ$, la transition de février est datée par le $\hat\tau$ moyen au jour $51$,
+et le régime de mousson atlantique de juillet--août pointe vers $210^\circ$.}
+\label{fig:parakou}
+\end{figure}
+
+Deux analyses annuelles datent la bascule. En fenêtre janvier--avril, les modèles
+$M_0$, $M_1$, $M_2$ de la section~3.5 sont ajustés année par année ($45$ années) :
+la rupture continue $M_1$ est retenue $24$ années, le modèle à deux arcs $M_2$
+$19$ années, le modèle sans rupture $M_0$ $2$ années seulement. Le point de rupture
+estimé tombe en moyenne au jour $51$ (20 février), médiane au jour $53$, avec un
+écart-type interannuel de $19$ jours et une longueur médiane d'intervalle profilé de
+$6{,}5$ jours. Sur le cycle annuel complet ($44$ années), le modèle à deux régimes ---
+deux arcs de direction constante à $\kappa$ commun, $5$ paramètres --- l'emporte chaque
+année sur le cycle lisse harmonique ($4$ paramètres, écart de BIC médian de $-158$) et
+sur le modèle constant ($2$ paramètres, écart médian de $-372$). L'arc d'harmattan a pour
+direction moyenne $69{,}5^\circ$, l'arc de mousson $195{,}7^\circ$ ; la fin d'harmattan
+tombe en médiane au jour $56$ (25 février), moyenne au jour $53$, et le retour de
+l'harmattan en médiane au jour $326$ (22 novembre), moyenne au jour $327$, soit une
+saison de mousson d'environ $274$ jours. Aucune tendance temporelle des dates n'est
+établie : les pentes estimées, de l'ordre de $-0{,}1$ à $-0{,}2$ jour par an, sont
+inférieures à leur erreur-type.
+
+L'interprétation est claire. La transition de direction à Parakou est un changement de
+régime datable : retrait du régime d'harmattan fin février, régime de mousson stable de
+direction sud-sud-ouest, retour de l'harmattan fin novembre. La date de rupture de
+février précède le début de saison des pluies du 29 avril \cite{Djossou2017} et le saut de
+mousson régional du 24 juin \cite{SultanJanicot2003} : elle date le changement de régime
+de direction du vent de surface, quantité distincte des dates pluviométriques, et c'est
+précisément l'objet que le modèle estime. La forme de la transition de début d'année se
+partage entre rupture continue et deux arcs selon les années, partage que les simulations
+de la section~3.5 éclairent : une transition rapide est lue tantôt comme un kink raide,
+tantôt comme deux régimes.
+
+\section{Package R}
+Le livrable logiciel du projet de recherche est un package R, équivalent circulaire de
+\texttt{segmented} \cite{Muggeo2003}, construit sur les procédures validées aux
+sections~3 et~4 : ajustement du modèle \eqref{eq:modele} par vraisemblance profilée avec
+grille élaguée et raffinement ; profil de vraisemblance en $\tau$ et son graphique ;
+intervalle de confiance profilé \eqref{eq:icprofile} ; test d'existence par bootstrap
+paramétrique ; comparaison des modèles $M_0$, $M_1$, $M_2$ et du modèle à deux régimes ;
+diagnostics de concentration, de sensibilité à la grille et aux bornes ; méthodes
+d'affichage et de résumé dans l'esprit de \texttt{segmented}. Son périmètre est celui de
+l'étude : une rupture continue, réponse de von Mises, covariable linéaire, avec le
+modèle à deux régimes pour les cycles complets. Sa validation reprend les critères
+établis ici : couverture et niveau des procédures, fréquences de sélection, et
+reproduction des résultats de Cotonou et de Parakou.
+
+\section{Conclusion}
+L'étude aboutit à quatre résultats. Premièrement, la lacune est précise et documentée :
+la régression circulaire par morceaux existe à ruptures connues, la détection de ruptures
+circulaires existe sans covariable, la théorie des points de rupture est complète en
+réponse réelle, et leur combinaison --- réponse de von Mises, covariable linéaire,
+rupture continue inconnue, inférence sur $\tau$ --- constitue le problème ouvert traité
+ici. Deuxièmement, le modèle est formulé et son régime de difficulté est quantifié par le
+produit $\beta_2^2\kappa A(\kappa)$, qui relie concentration, ampleur de rupture et
+atténuation du lien. Troisièmement, les procédures sont validées numériquement :
+estimateur faiblement biaisé et convergent, intervalle profilé de couverture
+$0{,}93$--$0{,}94$ à concentration modérée, test bootstrap tenant son niveau avec une
+puissance de $0{,}95$ dès un effet modéré, sélection de modèles exacte sur les scénarios
+de référence. Quatrièmement, l'application tranche la question de faisabilité sur données
+réelles : pas de bascule saisonnière dominante sur le littoral de Cotonou, où l'harmattan
+est épisodique, et une bascule nette et datée à Parakou, retrait d'harmattan fin février
+et retour fin novembre, robuste au point de grille et à l'agrégation journalière.
+Le projet de recherche développe les démonstrations asymptotiques des trois régimes et le package R ;
+la faisabilité théorique, numérique et applicative du sujet est établie.
+
+\begin{thebibliography}{99}
+\small
+\bibitem{Fisher1993} Fisher, N.~I. (1993). \emph{Statistical Analysis of Circular Data}.
+Cambridge University Press. \doi{10.1017/CBO9780511564345}
+\bibitem{MardiaJupp2000} Mardia, K.~V. et Jupp, P.~E. (2000). \emph{Directional Statistics}.
+Wiley. \doi{10.1002/9780470316979}
+\bibitem{PewseyGarciaPortugues2021} Pewsey, A. et García-Portugués, E. (2021). Recent
+advances in directional statistics. \emph{TEST}, 30(1), 1--58.
+\doi{10.1007/s11749-021-00759-x}
+\bibitem{FisherLee1992} Fisher, N.~I. et Lee, A.~J. (1992). Regression models for an
+angular response. \emph{Biometrics}, 48(3), 665--677. \doi{10.2307/2532334}
+\bibitem{Gottard2026} Gottard, A., Meilán-Vila, A. et Panzera, A. (2026). Quasi-likelihood
+estimation for semiparametric circular regression models. \emph{Biometrics}, 82(1),
+article ujag002. \doi{10.1093/biomtc/ujag002}
+\bibitem{Ye2026} Ye, X., Van Niekerk, J. et Rue, H. (2026). A Bayesian regression framework
+for circular models with INLA. \arxiv{2602.08413}
+\bibitem{SkhosanaNakhaeiRad2026} Skhosana, S.~B. et Nakhaei Rad, N. (2026). Model-based
+clustering using a new mixture of circular regressions. \arxiv{2601.05345}
+\bibitem{Rueda2016} Rueda, C., Fernández, M.~A., Barragán, S., Mardia, K.~V. et Peddada,
+S.~D. (2016). Circular piecewise regression with applications to cell-cycle data.
+\emph{Biometrics}, 72(4), 1266--1274. \doi{10.1111/biom.12512}
+\bibitem{Lombard1986} Lombard, F. (1986). The change-point problem for angular data: a
+nonparametric approach. \emph{Technometrics}, 28(4), 391--397. \doi{10.2307/1268988}
+\bibitem{Ghosh1999} Ghosh, K., Jammalamadaka, S.~R. et Vasudaven, M. (1999). Change-point
+problems for the von Mises distribution. \emph{Journal of Applied Statistics}, 26(4),
+423--434. \doi{10.1080/02664769922313}
+\bibitem{GrabovskyHorvath2001} Grabovsky, I. et Horváth, L. (2001). Change-point detection
+in angular data. \emph{Annals of the Institute of Statistical Mathematics}, 53(3),
+552--566. \doi{10.1023/A:1014677314687}
+\bibitem{Biswas2024a} Biswas, S., Banerjee, B. et Laha, A.~K. (2024). A geometric approach
+in non-parametric changepoint detection in circular data. \arxiv{2403.00508}
+\bibitem{Biswas2024b} Biswas, S., Banerjee, B. et Laha, A.~K. (2024). Intrinsic
+geometry-based angular covariance: a novel framework for nonparametric changepoint
+detection in meteorological data. \arxiv{2409.08838}
+\bibitem{BiswasBanerjee2026} Biswas, S. et Banerjee, B. (2026). Distribution-free test for
+changepoint detection in angular mean direction: application in finance.
+\arxiv{2608.08112}
+\bibitem{Loizidou2026} Loizidou, S., Anastasiou, A. et Ley, C. (2026). Multiple
+change-point detection on the circle via isolation using permutation testing.
+\arxiv{2603.10772}
+\bibitem{NadarajahBell2026} Nadarajah, S. et Bell, W. (2026). A new family of distributions
+for circular data. \emph{Scientific Reports}. \doi{10.1038/s41598-026-68574-8}
+\bibitem{Ameijeiras2022} Ameijeiras-Alonso, J., Gijbels, I. et Verhasselt, A. (2022). On a
+family of two-piece circular distributions. \emph{Computational Statistics \& Data
+Analysis}, 168, article 107403. \doi{10.1016/j.csda.2021.107403}
+\bibitem{Feder1975} Feder, P.~I. (1975). On asymptotic distribution theory in segmented
+regression problems --- identified case. \emph{Annals of Statistics}, 3(1), 49--83.
+\doi{10.1214/aos/1176342999}
+\bibitem{Chan1993} Chan, K.~S. (1993). Consistency and limiting distribution of the least
+squares estimator of a threshold autoregressive model. \emph{Annals of Statistics}, 21(1),
+520--533. \doi{10.1214/aos/1176349040}
+\bibitem{ChanTsay1998} Chan, K.~S. et Tsay, R.~S. (1998). Limiting properties of the least
+squares estimator of a continuous threshold autoregressive model. \emph{Biometrika},
+85(2), 413--426. \doi{10.1093/biomet/85.2.413}
+\bibitem{KimPollard1990} Kim, J. et Pollard, D. (1990). Cube root asymptotics.
+\emph{Annals of Statistics}, 18(1), 191--219. \doi{10.1214/aos/1176347498}
+\bibitem{Muggeo2003} Muggeo, V.~M.~R. (2003). Estimating regression models with unknown
+break-points. \emph{Statistics in Medicine}, 22(19), 3055--3071. \doi{10.1002/sim.1545}
+\bibitem{Chen2021} Chen, Y. (2021). Jump or kink: on super-efficiency in segmented linear
+regression breakpoint estimation. \emph{Biometrika}, 108(1), 215--222.
+\doi{10.1093/biomet/asaa049}
+\bibitem{Fong2017} Fong, Y., Di, C., Huang, Y. et Gilbert, P.~B. (2017). Model-robust
+inference for continuous threshold regression models. \emph{Biometrics}, 73(2), 452--462.
+\doi{10.1111/biom.12623}
+\bibitem{Hansen2000} Hansen, B.~E. (2000). Sample splitting and threshold estimation.
+\emph{Econometrica}, 68(3), 575--603. \doi{10.1111/1468-0262.00124}
+\bibitem{Hansen2017} Hansen, B.~E. (2017). Regression kink with an unknown threshold.
+\emph{Journal of Business \& Economic Statistics}, 35(2), 228--240.
+\doi{10.1080/07350015.2015.1073595}
+\bibitem{Hidalgo2019} Hidalgo, J., Lee, J. et Seo, M.~H. (2019). Robust inference for
+threshold regression models. \emph{Journal of Econometrics}, 210(2), 291--309.
+\doi{10.1016/j.jeconom.2019.01.008}
+\bibitem{Davies1977} Davies, R.~B. (1977). Hypothesis testing when a nuisance parameter is
+present only under the alternative. \emph{Biometrika}, 64(2), 247--254.
+\doi{10.1093/biomet/64.2.247}
+\bibitem{Davies1987} Davies, R.~B. (1987). Hypothesis testing when a nuisance parameter is
+present only under the alternative. \emph{Biometrika}, 74(1), 33--43.
+\doi{10.1093/biomet/74.1.33}
+\bibitem{Andrews1993} Andrews, D.~W.~K. (1993). Tests for parameter instability and
+structural change with unknown change point. \emph{Econometrica}, 61(4), 821--856.
+\doi{10.2307/2951764}
+\bibitem{AndrewsPloberger1994} Andrews, D.~W.~K. et Ploberger, W. (1994). Optimal tests
+when a nuisance parameter is present only under the alternative. \emph{Econometrica},
+62(6), 1383--1414. \doi{10.2307/2951753}
+\bibitem{Hansen1996} Hansen, B.~E. (1996). Inference when a nuisance parameter is not
+identified under the null hypothesis. \emph{Econometrica}, 64(2), 413--430.
+\doi{10.2307/2171789}
+\bibitem{LeeSeoShin2011} Lee, S., Seo, M.~H. et Shin, Y. (2011). Testing for threshold
+effects in regression models. \emph{Journal of the American Statistical Association},
+106(493), 220--231. \doi{10.1198/jasa.2011.tm09800}
+\bibitem{Muggeo2016} Muggeo, V.~M.~R. (2016). Testing with a nuisance parameter present
+only under the alternative: a score-based approach with application to segmented modelling.
+\emph{Journal of Statistical Computation and Simulation}, 86(15), 3059--3067.
+\doi{10.1080/00949655.2016.1149855}
+\bibitem{Muggeo2017} Muggeo, V.~M.~R. (2017). Interval estimation for the breakpoint in
+segmented regression: a smoothed score-based approach. \emph{Australian \& New Zealand
+Journal of Statistics}, 59(3), 311--322. \doi{10.1111/anzs.12200}
+\bibitem{Ekvall2026} Ekvall, K.~O., Hössjer, O., Bottai, M. et Albin, J.~M.~P. (2026).
+Asymptotics for likelihood ratio tests of boundary points with singular information and
+unidentifiable nuisance parameters. \arxiv{2605.08471}
+\bibitem{PaindaveineVerdebout2017} Paindaveine, D. et Verdebout, T. (2017). Inference on
+the mode of weak directional signals: a Le Cam perspective on hypothesis testing near
+singularities. \emph{Annals of Statistics}, 45(2), 800--832. \doi{10.1214/16-AOS1468}
+\bibitem{Hersbach2020} Hersbach, H. et al. (2020). The ERA5 global reanalysis.
+\emph{Quarterly Journal of the Royal Meteorological Society}, 146(730), 1999--2049.
+\doi{10.1002/qj.3803}
+\bibitem{Copernicus2023} Copernicus Climate Change Service (2023). \emph{ERA5 hourly data
+on single levels from 1940 to present}. Climate Data Store. \doi{10.24381/cds.adbb2d47}
+\bibitem{SultanJanicot2003} Sultan, B. et Janicot, S. (2003). The West African monsoon
+dynamics. Part II: the ``preonset'' and ``onset'' of the summer monsoon. \emph{Journal of
+Climate}, 16(21), 3407--3427.
+\doi{10.1175/1520-0442(2003)016\textless3407:TWAMDP\textgreater2.0.CO;2}
+\bibitem{Djossou2017} Djossou, J. et al. (2017). Dynamics of the Inter Tropical Front and
+rainy season onset in Benin. \emph{Current Journal of Applied Science and Technology},
+24(2), 1--15. \doi{10.9734/CJAST/2017/36832}
+\end{thebibliography}
+\end{document}

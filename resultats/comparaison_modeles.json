@@ -1,0 +1,62 @@
+{
+ "nul_n200": {
+  "M0": 0.8766666666666667,
+  "M1": 0.01,
+  "M2": 0.11333333333333333,
+  "err_med_ruptures": null
+ },
+ "nul_n400": {
+  "M0": 0.94,
+  "M1": 0.0,
+  "M2": 0.06,
+  "err_med_ruptures": null
+ },
+ "kink_n200": {
+  "M0": 0.0,
+  "M1": 1.0,
+  "M2": 0.0,
+  "err_med_ruptures": null
+ },
+ "kink_n400": {
+  "M0": 0.0,
+  "M1": 1.0,
+  "M2": 0.0,
+  "err_med_ruptures": null
+ },
+ "saut_n200": {
+  "M0": 0.0,
+  "M1": 0.6566666666666666,
+  "M2": 0.3433333333333333,
+  "err_med_ruptures": null
+ },
+ "saut_n400": {
+  "M0": 0.0,
+  "M1": 0.6366666666666667,
+  "M2": 0.36333333333333334,
+  "err_med_ruptures": null
+ },
+ "deux_regimes_n200": {
+  "M0": 0.0,
+  "M1": 0.0,
+  "M2": 1.0,
+  "err_med_ruptures": 0.020000000000000018
+ },
+ "deux_regimes_n400": {
+  "M0": 0.0,
+  "M1": 0.0,
+  "M2": 1.0,
+  "err_med_ruptures": 0.019999999999999962
+ },
+ "deux_regimes_lisses_n200": {
+  "M0": 0.0,
+  "M1": 0.0,
+  "M2": 1.0,
+  "err_med_ruptures": 0.020000000000000018
+ },
+ "deux_regimes_lisses_n400": {
+  "M0": 0.0,
+  "M1": 0.0,
+  "M2": 1.0,
+  "err_med_ruptures": 0.019999999999999962
+ }
+}

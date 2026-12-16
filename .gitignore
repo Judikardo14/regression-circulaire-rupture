@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Données brutes et sorties locales
+donnees_brutes/
+resultats_vent_*/
+*.nc
+reanalysis-era5-*.csv
+donnees_vent_*.csv
+
+# LaTeX et figures générées
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+document/*.pdf
+document/figures/*.pdf
+document/figures/*.png
+presentation/figures/*.png
+
+# Fichiers temporaires et système
+*.tmp
+*.swp
+.DS_Store
